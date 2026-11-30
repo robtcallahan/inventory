@@ -280,7 +280,41 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 /* ==========================================================================
-   6. Inventory table and selection
+   6. Cards
+   ========================================================================== */
+.inventory-cards {
+    background: var(--color-page);
+    padding: 8px;
+}
+.inventory-card {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content max-content;
+    align-items: start;
+    gap: 8px;
+    padding: 10px;
+    font-size: 14px;
+    color: var(--color-text-muted);
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+}
+.inventory-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.inventory-card__body p {
+    margin: 0;
+}
+.inventory-card__name {
+    color: var(--color-primary);
+    font-weight: bold;
+    font-size: 16px;
+}
+.inventory-card__value {
+    font-weight: bold;
+}
+/* ==========================================================================
+   7. Inventory table and selection
    ========================================================================== */
 .inventory-table-scroll {
     overflow-x: auto;
@@ -332,7 +366,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 /* ========================================================================== 
-   7. Bulk edit, delete confirmation and dialog actions
+   8. Bulk edit, delete confirmation and dialog actions
    ========================================================================== */
 .bulk-dialog {
     width: min(95vw, 480px);
@@ -382,7 +416,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 /* ========================================================================== 
-   8. Item details dialog and fields
+   9. Item details dialog and fields
    ========================================================================== */
 .item-dialog {
     position: fixed;
@@ -531,7 +565,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 
 /* ========================================================================== 
-   9. Item photographs and photo viewer
+   10. Item photographs and photo viewer
    ========================================================================== */
 .item-photos {
     margin-top: 20px;
