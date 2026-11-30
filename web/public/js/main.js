@@ -100,7 +100,6 @@ function updateFilterState() {
     });
     ui.filterButton.classList.toggle('is-active', count !== 0);
     ui.clearFilters.disabled = count === 0;
-    ui.filtersCount.classList.toggle('is-hidden', count === 0);
     ui.filtersCount.innerText = count === 1 ? String(count) + " filter set" : String(count) + " filters set";
     ui.filtersCount.classList.toggle('is-hidden', count === 0);
 }
@@ -111,11 +110,10 @@ function clearFilters() {
         el.value = "";
     });
     selectedCategory = selectedPhotoFilter = selectedInfoFilter = selectedRoom = '';
-    renderTable();
+    renderInventory();
 }
 
 function visibleItems() {
-    updateFilterState();
     return items.filter(item => {
         const matchesCategory =
             !selectedCategory || item.category === selectedCategory;
@@ -148,8 +146,22 @@ function visibleItems() {
     );
 }
 
-function renderTable() {
+// Coordinate shared UI updates and all inventory presentations.
+function renderInventory() {
     const displayed = visibleItems();
+    updateFilterState();
+    renderTable(displayed);
+    updateInventorySummary(displayed);
+}
+
+function updateInventorySummary(displayed) {
+    ui.bulk.textContent = `Bulk Edit (${selectedIDs.size})`;
+    ui.bulk.disabled = selectedIDs.size === 0;
+    ui.count.textContent = displayed.length;
+    ui.value.textContent = money(displayed.reduce((sum, item) => sum + Number(item.total_value || 0), 0));
+}
+
+function renderTable(displayed) {
     const header = document.createElement('tr');
     const selectHead = document.createElement('th');
     const selectAll = document.createElement('input');
@@ -159,7 +171,7 @@ function renderTable() {
     selectAll.indeterminate = displayed.some(item => selectedIDs.has(item.id)) && !selectAll.checked;
     selectAll.addEventListener('change', () => {
         displayed.forEach(item => selectAll.checked ? selectedIDs.add(item.id) : selectedIDs.delete(item.id));
-        renderTable();
+        renderInventory();
     });
     selectHead.append(selectAll);
     header.append(selectHead);
@@ -184,7 +196,7 @@ function renderTable() {
         checkbox.addEventListener('click', event => event.stopPropagation());
         checkbox.addEventListener('change', () => {
             checkbox.checked ? selectedIDs.add(item.id) : selectedIDs.delete(item.id);
-            renderTable();
+            renderInventory();
         });
         selectCell.append(checkbox);
         row.append(selectCell);
@@ -207,11 +219,6 @@ function renderTable() {
         });
         ui.body.append(row);
     });
-
-    ui.bulk.textContent = `Bulk Edit (${selectedIDs.size})`;
-    ui.bulk.disabled = selectedIDs.size === 0;
-    ui.count.textContent = displayed.length;
-    ui.value.textContent = money(displayed.reduce((sum, item) => sum + Number(item.total_value || 0), 0));
 }
 
 function createFields() {
@@ -470,7 +477,7 @@ function closeItemAfterSaveOrDelete() {
 
 function searchFilter(event) {
     searchText = event.target.value.trim().toLowerCase();
-    renderTable();
+    renderInventory();
 }
 
 async function loadItems() {
@@ -484,7 +491,7 @@ async function loadItems() {
     ui.roomFilter.value = selectedRoom;
     const list = document.getElementById('room-options');
     list.replaceChildren(...roomOptions.map(room => new Option(room, room)));
-    renderTable();
+    renderInventory();
 }
 
 
@@ -552,19 +559,19 @@ function init() {
     });
     ui.categoryFilter.addEventListener('change', () => {
         selectedCategory = ui.categoryFilter.value;
-        renderTable();
+        renderInventory();
     });
     ui.photoFilter.addEventListener('change', () => {
         selectedPhotoFilter = ui.photoFilter.value;
-        renderTable();
+        renderInventory();
     });
     ui.infoFilter.addEventListener('change', () => {
         selectedInfoFilter = ui.infoFilter.value;
-        renderTable();
+        renderInventory();
     });
     ui.roomFilter.addEventListener('change', () => {
         selectedRoom = ui.roomFilter.value;
-        renderTable();
+        renderInventory();
     });
     ui.clearFilters.addEventListener('click', clearFilters)
     ui.bulk.addEventListener('click', openBulkEditor);
