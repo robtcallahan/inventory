@@ -207,7 +207,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .inventory-toolbar__primary-buttons #inventory-bulk {
     grid-column: 3;
-    /*margin-left: auto;*/
 }
 .inventory-toolbar__search {
     display: grid;
@@ -230,7 +229,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     display: contents;
 }
 
-@media (min-width: 700px) {
+@media (min-width: 733px) {
     .site-header {
         margin: 10px 12px 14px;
     }
@@ -238,29 +237,38 @@ button:focus-visible, input:focus-visible, select:focus-visible {
     .inventory-panel {
         margin: 0 12px 16px;
     }
-    .inventory-toolbar_primary {
+    .inventory-toolbar__primary {
         display: grid;
-        grid-template-columns: auto auto;
+        grid-template-columns: max-content auto;
         gap: 12px;
     }
     .inventory-toolbar__search {
-        display: flex;
-        flex-direction: row;
+        display: grid;
+        grid-template-columns: max-content max-content;
         align-items: center;
-    }
-    .inventory-toolbar__primary-buttons {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
+        gap: 12px;
     }
     .inventory-toolbar__filters {
         display: grid;
-        grid-template-columns: repeat(7, auto) max-content;
-        gap: 12px;
+        grid-template-columns: repeat(2, auto) 1fr;
+        gap: 10px;
         align-items: center;
         justify-content: start;
     }
-
+    .inventory-toolbar__filter {
+        display: grid;
+        grid-template-columns: 75px 1fr;
+        align-items: center;
+        gap: 12px;
+    }
+    .inventory-toolbar__filter:nth-child(3) {
+        grid-row: 2;
+        grid-column: 1;
+    }
+    .inventory-toolbar__filter:nth-child(4) {
+        grid-row: 2;
+        grid-column: 2;
+    }
 }
 
 .select-control.is-active {
