@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVG Workbench</title>
+<style>
+:root { font: 16px/1.5 system-ui,sans-serif; color: #283747; background: #eaf1f8; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1100px; margin: auto; padding: 20px; }
+h1 { margin: 0; color: #233b5d; }
+header p { margin: 4px 0 20px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+.panel { background: white; border: 1px solid #d6dee7; border-radius: 14px; padding: 16px; min-width: 0; }
+canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: manipulation; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+button, select, input, textarea { font: inherit; }
+button, select { padding: 6px 12px; border: 1px solid #d6dee7; border-radius: 6px; background: white; color: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: #278477; color: white; border-color: #278477; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #278477; outline-offset: 2px; }
+textarea { width: 100%; min-height: 180px; resize: vertical; font: 13px/1.5 monospace; padding: 10px; border: 1px solid #d6dee7; border-radius: 6px; }
+.previews { display: flex; align-items: center; justify-content: space-around; gap: 16px; margin: 16px 0; }
+.preview { display: grid; justify-items: center; gap: 10px; }
+.muted { color: #607285; font-size: .9rem; }
+h2 { font-size: 1.1rem; margin: 0 0 12px; }
+#coordinates { font: 15px monospace; min-height: 24px; }
+fieldset { border: 1px solid #d6dee7; border-radius: 6px; margin: 12px 0; }
+input[type=number] { width: 65px; }
+@media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } main { padding: 10px; } }
+</style>
+</head>
+<body>
+<main>
+<header><h1>SVG Workbench</h1><p>Draw paths on a 24 × 24 coordinate grid and export reusable SVG icons.</p></header>
+<div class="workspace">
+<section class="panel" aria-label="Drawing workspace">
+<canvas id="grid" width="660" height="660" aria-label="SVG drawing grid. Use the coordinate controls below as a keyboard alternative."></canvas>
+<div id="coordinates">Move over the grid to read coordinates.</div>
+<div class="controls">
+<label>Snap <select id="snap"><option value="1">1 unit</option><option value="2">2 units</option></select></label>
+<label><input id="closed" type="checkbox"> Close path (Z)</label>
+<button id="undo" type="button">Undo point</button><button id="clear" type="button">Clear drawing</button>
+</div>
+<fieldset><legend>Add a point manually</legend><div class="controls">
+<label>X <input id="x" type="number" min="0" max="24" step="1" value="0"></label>
+<label>Y <input id="y" type="number" min="0" max="24" step="1" value="0"></label>
+<button id="add" type="button">Add point</button>
+</div></fieldset>
+<fieldset><legend>Optional circular lens / shape</legend>
+<div class="controls"><label><input id="circle" type="checkbox"> Circle</label>
+<label>CX <input id="cx" type="number" min="0" max="24" step="0.5" value="12"></label>
+<label>CY <input id="cy" type="number" min="0" max="24" step="0.5" value="13"></label>
+<label>R <input id="radius" type="number" min="0.5" max="24" step="0.5" value="4"></label></div>
+</fieldset>
+</section>
+<section class="panel">
+<h2>Generated SVG</h2>
+<div class="controls"><label>Stroke width <input id="stroke" type="number" min="0.5" max="4" step="0.5" value="2"></label></div>
+<textarea id="output" readonly spellcheck="false" aria-label="Generated SVG source"></textarea>
+<div class="controls"><button class="primary" id="copy" type="button">Copy SVG</button><button id="download" type="button">Save SVG</button></div>
+<p id="message" role="status" class="muted"></p>
+<h2>Actual-size previews</h2><div class="previews" id="previews"></div>
+<p class="muted">Click or tap grid intersections in drawing order. The first point uses M; subsequent points use L. Close path adds Z. The exported SVG uses currentColor, so its stroke follows the CSS color of its host when embedded inline.</p>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const canvas = byId('grid');
+const ctx = canvas.getContext('2d');
+const margin = 42, scale = 24;
+let points = [], hover = null;
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+function readNumber(id, min, max, fallback) {
+    const value = byId(id).valueAsNumber;
+    return Number.isFinite(value) ? clamp(value, min, max) : fallback;
+}
+function circleData() {
+    return byId('circle').checked ? {
+        cx: readNumber('cx', 0, 24, 12), cy: readNumber('cy', 0, 24, 13),
+        r: readNumber('radius', 0.5, 24, 4)
+    } : null;
+}
+function pathData() {
+    return points.map(([x,y], i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ')
+        + (byId('closed').checked && points.length > 2 ? ' Z' : '');
+}
+function strokeWidth() { return readNumber('stroke', 0.5, 4, 2); }
+function svgSource() {
+    const d = pathData(), c = circleData();
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + strokeWidth() + '" stroke-linecap="round" stroke-linejoin="round">\n'
+        + (d ? '    <path d="' + d + '" />\n' : '')
+        + (c ? '    <circle cx="' + c.cx + '" cy="' + c.cy + '" r="' + c.r + '" />\n' : '')
+        + '</svg>';
+}
+function draw() {
+    ctx.clearRect(0,0,660,660);
+    ctx.fillStyle = '#fafbfd'; ctx.fillRect(0,0,660,660);
+    ctx.font = '13px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i=0; i<=24; i++) {
+        const a = margin+i*scale;
+        ctx.strokeStyle = i%4===0 ? '#aabaca' : '#e3e9ef'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(a,margin); ctx.lineTo(a,margin+24*scale);
+        ctx.moveTo(margin,a); ctx.lineTo(margin+24*scale,a); ctx.stroke();
+        ctx.fillStyle = '#526478'; ctx.fillText(i,a,23); ctx.fillText(i,23,a);
+        for (let j=0; j<=24; j++) {
+            ctx.beginPath(); ctx.fillStyle = '#a5b5c4';
+            ctx.arc(a,margin+j*scale,1.8,0,Math.PI*2); ctx.fill();
+        }
+    }
+    ctx.save();
+    ctx.translate(margin,margin); ctx.scale(scale,scale);
+    ctx.strokeStyle = '#278477'; ctx.lineWidth = strokeWidth();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    if (points.length) {
+        ctx.beginPath();
+        points.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+        if (byId('closed').checked && points.length>2) ctx.closePath();
+        ctx.stroke();
+    }
+    const c = circleData();
+    if (c) { ctx.beginPath(); ctx.arc(c.cx,c.cy,c.r,0,Math.PI*2); ctx.stroke(); }
+    ctx.restore();
+    points.forEach(([x,y],i) => {
+        ctx.beginPath(); ctx.fillStyle = '#14534b'; ctx.arc(margin+x*scale,margin+y*scale,4,0,Math.PI*2); ctx.fill();
+        ctx.font = 'bold 12px monospace'; ctx.fillText(i+1,margin+x*scale+9,margin+y*scale-11);
+    });
+    if (hover) {
+        ctx.beginPath(); ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2;
+        ctx.arc(margin+hover[0]*scale,margin+hover[1]*scale,7,0,Math.PI*2); ctx.stroke();
+    }
+}
+function refresh() {
+    draw();
+    const source = svgSource();
+    byId('output').value = source;
+    byId('undo').disabled = points.length === 0;
+    const previews = byId('previews'); previews.replaceChildren();
+    for (const size of [16,24,48]) {
+        const wrapper = document.createElement('div'); wrapper.className = 'preview';
+        const svg = new DOMParser().parseFromString(source,'image/svg+xml').documentElement;
+        svg.setAttribute('width',size); svg.setAttribute('height',size);
+        svg.style.color = '#278477'; svg.setAttribute('aria-hidden','true');
+        const label = document.createElement('span'); label.textContent = size+'px';
+        wrapper.append(svg,label); previews.append(wrapper);
+    }
+}
+function gridPoint(event) {
+    const rect = canvas.getBoundingClientRect(), snap = Number(byId('snap').value);
+    const x = (event.clientX-rect.left)*660/rect.width-margin;
+    const y = (event.clientY-rect.top)*660/rect.height-margin;
+    if (x < -scale/2 || y < -scale/2 || x > 24*scale+scale/2 || y > 24*scale+scale/2) return null;
+    return [x,y].map(n => clamp(Math.round(n/scale/snap)*snap,0,24));
+}
+canvas.addEventListener('pointermove', event => {
+    hover = gridPoint(event);
+    byId('coordinates').textContent = hover ? '('+hover.join(', ')+')' : 'Move over the grid to read coordinates.';
+    draw();
+});
+canvas.addEventListener('pointerleave', () => { hover=null; draw(); });
+canvas.addEventListener('click', event => {
+    const point = gridPoint(event);
+    if (point) { points.push(point); byId('coordinates').textContent='('+point.join(', ')+')'; refresh(); }
+});
+byId('add').addEventListener('click', () => {
+    if (!byId('x').checkValidity() || !byId('y').checkValidity() || !Number.isFinite(byId('x').valueAsNumber) || !Number.isFinite(byId('y').valueAsNumber)) {
+        byId('message').textContent='Enter integer coordinates from 0 to 24.'; return;
+    }
+    points.push([byId('x').valueAsNumber,byId('y').valueAsNumber]); refresh();
+});
+byId('undo').addEventListener('click', () => { points.pop(); refresh(); });
+byId('clear').addEventListener('click', () => { points=[]; hover=null; byId('closed').checked=false; byId('circle').checked=false; refresh(); });
+for (const id of ['closed','circle','cx','cy','radius','stroke']) byId(id).addEventListener('input',refresh);
+byId('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(svgSource()); byId('message').textContent='SVG copied.'; }
+    catch { byId('output').focus(); byId('output').select(); byId('message').textContent='Clipboard unavailable. Press Ctrl+C or Command+C to copy the selected source.'; }
+});
+byId('download').addEventListener('click', () => {
+    const url=URL.createObjectURL(new Blob([svgSource()],{type:'image/svg+xml'}));
+    const link=document.createElement('a'); link.href=url; link.download='icon.svg'; link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+refresh();
+</script>
+</body>
+</html>
