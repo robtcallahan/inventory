@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Home Inventory</title>
-    <link rel="stylesheet" href="css/style.css">
-    <script src="js/main.js" defer></script>
+    <link rel="stylesheet" href="css/style.css?v=1">
+    <script src="js/main.js?v=1" defer></script>
 </head>
 <body>
 <header class="site-header">
@@ -92,43 +92,46 @@
     </div>
 
     <div id="inventory-cards" class="inventory-cards">
-        <article class="inventory-card">
-            <input type="checkbox" class="inventory-card__checkbox" aria-label="Select Samsung Television">
-            <div class="inventory-card__body">
-                <p class="inventory-card__name">Samsung Television</p>
-                <p class="inventory-card__description">55-inch OLED Smart TV</p>
-                <p class="inventory-card__description">Living Room - Electronics</p>
-                <div class="inventory-card__status">
-                    <svg  class="icon" viewBox="0 0 24 24">
-                        <path d="M4 20 L4 8 L8 8 L10 5 L14 5 L16 8 L20 8 L20 20 Z" />
-                        <circle cx="12" cy="14" r="4" />
-                    </svg>
-                    <span>2</span>
-                    <svg class="icon icon--complete" viewBox="0 0 24 24"
-                         aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M8 12 L11 15 L16 9" />
-                    </svg>
-                    <svg class="icon icon--incomplete is-hidden" viewBox="0 0 24 24"
-                         aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 7 V12" />
-                        <circle cx="12" cy="16" r="1"
-                                fill="currentColor" stroke="none" />
-                    </svg>                   <span>Complete</span>
+        <template id="inventory-card-template">
+            <article class="inventory-card">
+                <input type="checkbox" class="inventory-card__checkbox" aria-label="Select Samsung Television">
+                <div class="inventory-card__body">
+                    <p class="inventory-card__name">Samsung Television</p>
+                    <p class="inventory-card__description" data-field="short_description">55-inch OLED Smart TV</p>
+                    <p class="inventory-card__description"data-field="location">Living Room - Electronics</p>
+                    <div class="inventory-card__status">
+                        <svg class="icon" viewBox="0 0 24 24">
+                            <path d="M4 20 L4 8 L8 8 L10 5 L14 5 L16 8 L20 8 L20 20 Z"/>
+                            <circle cx="12" cy="14" r="4"/>
+                        </svg>
+                        <span data-field="photo_count">2</span>
+                        <svg class="icon icon--complete" viewBox="0 0 24 24"
+                             aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M8 12 L11 15 L16 9"/>
+                        </svg>
+                        <svg class="icon icon--incomplete is-hidden" viewBox="0 0 24 24"
+                             aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"/>
+                            <path d="M12 7 V12"/>
+                            <circle cx="12" cy="16" r="1"
+                                    fill="currentColor" stroke="none"/>
+                        </svg>
+                        <span data-field="info_complete">Complete</span>
+                    </div>
                 </div>
-            </div>
-            <div class="inventory-card__value-quantity">
-                <div class="inventory-card__value">$899</div>
-                <div>Qty: 1</div>
-            </div>
-            <button type="button" class="inventory-card__chevron-button"
-                    aria-label="View Samsung Television">
-                <svg class="icon" viewBox="0 0 24 24">
-                    <path d="M9 6 L15 12 L9 18" />
-                </svg>
-            </button>
-        </article>
+                <div class="inventory-card__value-quantity">
+                    <div class="inventory-card__value" data-field="value">$899</div>
+                    <div data-field="quantity">Qty: 1</div>
+                </div>
+                <button type="button" class="inventory-card__chevron-button"
+                        aria-label="View Samsung Television">
+                    <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M9 6 L15 12 L9 18"/>
+                    </svg>
+                </button>
+            </article>
+        </template>
     </div>
 
     <div class="inventory-table-scroll">

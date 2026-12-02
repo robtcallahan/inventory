@@ -12,6 +12,9 @@ const ui = {
     roomFilter: document.getElementById('room-filter'),
     clearFilters: document.getElementById('clear-filters'),
 
+    cards: document.getElementById('inventory-cards'),
+    cardTemplate: document.getElementById('inventory-card-template'),
+
     bulk: document.getElementById('inventory-bulk'),
     bulkDialog: document.getElementById('bulk-dialog'),
     bulkCount: document.getElementById('bulk-count'),
@@ -150,7 +153,8 @@ function visibleItems() {
 function renderInventory() {
     const displayed = visibleItems();
     updateFilterState();
-    renderTable(displayed);
+    // renderTable(displayed);
+    renderCards(displayed);
     updateInventorySummary(displayed);
 }
 
@@ -161,20 +165,39 @@ function updateInventorySummary(displayed) {
     ui.value.textContent = money(displayed.reduce((sum, item) => sum + Number(item.total_value || 0), 0));
 }
 
+function renderCards(displayed) {
+    ui.body.replaceChildren();
+
+    displayed.forEach((item, index) => {
+        const clone = ui.cardTemplate.content.cloneNode(true);
+        clone.querySelector('.inventory-card__name').textContent = item.name;
+        clone.querySelector('[data-field="short_description"]').textContent = item.short_description;
+        clone.querySelector('[data-field="location"]').textContent = `${item.room} - ${item.category}`;
+        clone.querySelector('[data-field="value"]').textContent = money (item.total_value);
+        clone.querySelector('[data-field="quantity"]').textContent = item.quantity;
+        clone.querySelector('[data-field="photo_count"]').textContent = item.photo_count;
+        if (item.info_complete) {
+            clone.querySelector('[data-field="info_complete"]').textContent = 'Complete';
+            clone.querySelector('.icon--complete').classList.remove('is-hidden');
+            clone.querySelector('.icon--incomplete').classList.add('is-hidden');
+        } else {
+            clone.querySelector('[data-field="info_complete"]').textContent = 'Incomplete';
+            clone.querySelector('.icon--complete').classList.add('is-hidden');
+            clone.querySelector('.icon--incomplete').classList.remove('is-hidden');
+        }
+        ui.cards.append(clone);
+    });
+}
+
 function renderTable(displayed) {
     const header = document.createElement('tr');
     const selectHead = document.createElement('th');
     const selectAll = document.createElement('input');
-    selectAll.type = 'checkbox';
-    selectAll.setAttribute('aria-label', 'Select all visible items');
-    selectAll.checked = displayed.length > 0 && displayed.every(item => selectedIDs.has(item.id));
-    selectAll.indeterminate = displayed.some(item => selectedIDs.has(item.id)) && !selectAll.checked;
-    selectAll.addEventListener('change', () => {
-        displayed.forEach(item => selectAll.checked ? selectedIDs.add(item.id) : selectedIDs.delete(item.id));
-        renderInventory();
-    });
+
+    configureSelectAllCheckbox(selectAll, displayed);
     selectHead.append(selectAll);
     header.append(selectHead);
+
     for (const key of tableFields) {
         const th = document.createElement('th');
         th.scope = 'col';
@@ -188,18 +211,13 @@ function renderTable(displayed) {
         const row = document.createElement('tr');
         row.tabIndex = 0;
         row.setAttribute('aria-label', `View ${item.name}`);
+
         const selectCell = document.createElement('td');
         const checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = selectedIDs.has(item.id);
-        checkbox.setAttribute('aria-label', `Select ${item.name}`);
-        checkbox.addEventListener('click', event => event.stopPropagation());
-        checkbox.addEventListener('change', () => {
-            checkbox.checked ? selectedIDs.add(item.id) : selectedIDs.delete(item.id);
-            renderInventory();
-        });
+        configureItemCheckbox(checkbox, item);
         selectCell.append(checkbox);
         row.append(selectCell);
+
         for (const key of tableFields) {
             const td = document.createElement('td');
             if (moneyFields.has(key)) {
@@ -210,6 +228,7 @@ function renderTable(displayed) {
             }
             row.append(td);
         }
+
         row.addEventListener('click', () => openItem(item));
         row.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') {
@@ -218,6 +237,34 @@ function renderTable(displayed) {
             }
         });
         ui.body.append(row);
+    });
+}
+
+function configureSelectAllCheckbox(checkbox, displayed) {
+    checkbox.type = 'checkbox';
+    checkbox.setAttribute('aria-label', 'Select all visible items');
+    checkbox.checked = displayed.length > 0 && displayed.every(item => selectedIDs.has(item.id));
+    checkbox.indeterminate = displayed.some(item => selectedIDs.has(item.id)) && !checkbox.checked;
+    checkbox.addEventListener('change', () => {
+        displayed.forEach(item => checkbox.checked ? selectedIDs.add(item.id) : selectedIDs.delete(item.id));
+        renderInventory();
+    });
+}
+
+function configureItemCheckbox(checkbox, item) {
+    checkbox.checked = selectedIDs.has(item.id);
+    checkbox.setAttribute('aria-label', `Select ${item.name}`);
+
+    checkbox.addEventListener('click', event => {
+        event.stopPropagation();
+    });
+
+    checkbox.addEventListener('change', () => {
+        checkbox.checked
+            ? selectedIDs.add(item.id)
+            : selectedIDs.delete(item.id);
+
+        renderInventory();
     });
 }
 

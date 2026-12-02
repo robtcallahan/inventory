@@ -284,6 +284,9 @@ button:focus-visible, input:focus-visible, select:focus-visible {
    6. Cards
    ========================================================================== */
 .inventory-cards {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     background: var(--color-page);
     padding: 8px;
 }
