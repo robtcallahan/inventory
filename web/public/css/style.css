@@ -11,6 +11,7 @@
     --color-accent: #278477;
     --color-active: #278477;
     --color-accent-hover: #1d6b60;
+    --color-warning: #b7791f;
     --color-danger: #b42332;
     --color-danger-hover: #8f1d29;
     --color-page: #eaf1f8;
@@ -312,6 +313,34 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 }
 .inventory-card__value {
     font-weight: bold;
+}
+.inventory-card__status {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    gap: 8px;
+    align-items: center;
+}
+.inventory-card__chevron-button {
+    background-color: transparent;
+    border: none;
+    color: inherit;
+}
+.icon {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.icon--complete {
+    color: var(--color-accent);
+}
+
+.icon--incomplete {
+    color: var(--color-warning);
 }
 /* ==========================================================================
    7. Inventory table and selection
